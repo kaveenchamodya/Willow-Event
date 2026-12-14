@@ -1,0 +1,40 @@
+name: Auto Update Playlist
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Connect to WireGuard VPN
+        uses: zynaps/wireguard-action@v1
+        with:
+          config: ${{ secrets.WG_CONFIG }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Python script
+        run: python update_playlist.py
+
+      - name: Commit and push updated playlist
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@https://github.com"
+          git add playlist.m3u
+          git commit -m "Auto-update playlist" || exit 0
+          git push
